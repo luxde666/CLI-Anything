@@ -684,6 +684,36 @@ def draw_text(layer_index, text, x, y, font, size, color):
     output({"layer": layer_index, "text": text}, f"Set text on layer {layer_index}")
 
 
+@draw.command("ellipse")
+@click.option("--layer", "-l", "layer_index", type=int, default=0)
+@click.option("--x", type=int, required=True, help="Center X or top-left X")
+@click.option("--y", type=int, required=True, help="Center Y or top-left Y")
+@click.option("--width", "-w", type=int, required=True, help="Ellipse width")
+@click.option("--height", "-h", type=int, required=True, help="Ellipse height")
+@click.option("--fill", default=None, help="Fill color (hex)")
+@click.option("--outline", default=None, help="Outline color (hex)")
+@click.option("--line-width", "line_width", type=int, default=1, help="Outline width")
+@handle_error
+def draw_ellipse(layer_index, x, y, width, height, fill, outline, line_width):
+    """Draw an ellipse (stored as drawing operation)."""
+    sess = get_session()
+    sess.snapshot(f"Draw ellipse on layer {layer_index}")
+    proj = sess.get_project()
+    layers = proj.get("layers", [])
+    if layer_index < 0 or layer_index >= len(layers):
+        raise IndexError(f"Layer index {layer_index} out of range")
+    layer = layers[layer_index]
+    if "draw_ops" not in layer:
+        layer["draw_ops"] = []
+    layer["draw_ops"].append({
+        "type": "ellipse",
+        "x": x, "y": y, "width": width, "height": height,
+        "fill": fill, "outline": outline, "line_width": line_width,
+    })
+    output({"layer": layer_index, "shape": "ellipse", "rect": f"({x},{y}) {width}x{height}"},
+           f"Drew ellipse on layer {layer_index}")
+
+
 @draw.command("rect")
 @click.option("--layer", "-l", "layer_index", type=int, default=0)
 @click.option("--x1", type=int, required=True)
@@ -712,6 +742,35 @@ def draw_rect(layer_index, x1, y1, x2, y2, fill, outline, line_width):
     })
     output({"layer": layer_index, "shape": "rect", "coords": f"({x1},{y1})-({x2},{y2})"},
            f"Drew rectangle on layer {layer_index}")
+
+
+@draw.command("line")
+@click.option("--layer", "-l", "layer_index", type=int, default=0)
+@click.option("--x1", type=int, required=True, help="Start X")
+@click.option("--y1", type=int, required=True, help="Start Y")
+@click.option("--x2", type=int, required=True, help="End X")
+@click.option("--y2", type=int, required=True, help="End Y")
+@click.option("--color", default="#000000", help="Line color (hex)")
+@click.option("--width", "line_width", type=int, default=1, help="Line width")
+@handle_error
+def draw_line(layer_index, x1, y1, x2, y2, color, line_width):
+    """Draw a line (stored as drawing operation)."""
+    sess = get_session()
+    sess.snapshot(f"Draw line on layer {layer_index}")
+    proj = sess.get_project()
+    layers = proj.get("layers", [])
+    if layer_index < 0 or layer_index >= len(layers):
+        raise IndexError(f"Layer index {layer_index} out of range")
+    layer = layers[layer_index]
+    if "draw_ops" not in layer:
+        layer["draw_ops"] = []
+    layer["draw_ops"].append({
+        "type": "line",
+        "x1": x1, "y1": y1, "x2": x2, "y2": y2,
+        "color": color, "width": line_width,
+    })
+    output({"layer": layer_index, "shape": "line", "coords": f"({x1},{y1})-({x2},{y2})"},
+           f"Drew line on layer {layer_index}")
 
 
 # ── REPL ─────────────────────────────────────────────────────────
@@ -743,7 +802,7 @@ def repl(project_path):
         "filter":   "list-available|info|add|remove|set|list",
         "media":    "probe|list|check|histogram",
         "export":   "presets|preset-info|render",
-        "draw":     "text|rect",
+        "draw":     "text|rect|ellipse|line",
         "session":  "status|undo|redo|history",
         "help":     "Show this help",
         "quit":     "Exit REPL",
