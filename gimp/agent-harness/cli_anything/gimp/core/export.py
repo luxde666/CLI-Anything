@@ -200,29 +200,107 @@ def _load_layer(layer, canvas_w, canvas_h):
 
     if layer_type == "image":
         source = layer.get("source")
+        draw_ops = layer.get("draw_ops", [])  # 👈 新增：读取绘图操作
+
         if source and os.path.exists(source):
             img = Image.open(source).convert("RGBA")
-            return img
-        fill = layer.get("fill", "transparent")
-        w = layer.get("width", canvas_w)
-        h = layer.get("height", canvas_h)
-        if fill == "transparent":
-            return Image.new("RGBA", (w, h), (0, 0, 0, 0))
-        elif fill == "white":
-            return Image.new("RGBA", (w, h), (255, 255, 255, 255))
-        elif fill == "black":
-            return Image.new("RGBA", (w, h), (0, 0, 0, 255))
         else:
-            return Image.new("RGBA", (w, h), fill)
+            fill = layer.get("fill", "transparent")
+            w = layer.get("width", canvas_w)
+            h = layer.get("height", canvas_h)
+            img = Image.new("RGBA", (w, h), fill)
+
+        # 👈 新增：应用 draw_ops
+        if draw_ops:
+            from PIL import ImageDraw
+            draw = ImageDraw.Draw(img)
+            for op in draw_ops:
+                if op["type"] == "rect":
+                    draw.rectangle(
+                        [op["x1"], op["y1"], op["x2"], op["y2"]],
+                        fill=op.get("fill"),
+                        outline=op.get("outline"),
+                        width=op.get("width", 1)
+                    )
+                elif op["type"] == "ellipse":
+                    draw.ellipse(
+                        [op["x1"], op["y1"], op["x2"], op["y2"]],
+                        fill=op.get("fill"),
+                        outline=op.get("outline"),
+                        width=op.get("width", 1)
+                    )
+                elif op["type"] == "line":
+                    draw.line(
+                        [op["x1"], op["y1"], op["x2"], op["y2"]],
+                        fill=op.get("fill", "#000000"),
+                        width=op.get("width", 1)
+                    )
+        return img
 
     elif layer_type == "solid":
         fill = layer.get("fill", "#ffffff")
         w = layer.get("width", canvas_w)
         h = layer.get("height", canvas_h)
-        return Image.new("RGBA", (w, h), fill)
+        img = Image.new("RGBA", (w, h), fill)
+
+        # 新增：应用 draw_ops（矩形、椭圆、线条）
+        draw_ops = layer.get("draw_ops", [])
+        if draw_ops:
+            from PIL import ImageDraw
+            draw = ImageDraw.Draw(img)
+            for op in draw_ops:
+                if op["type"] == "rect":
+                    draw.rectangle(
+                        [op["x1"], op["y1"], op["x2"], op["y2"]],
+                        fill=op.get("fill"),
+                        outline=op.get("outline"),
+                        width=op.get("width", 1)
+                    )
+                elif op["type"] == "ellipse":
+                    draw.ellipse(
+                        [op["x1"], op["y1"], op["x2"], op["y2"]],
+                        fill=op.get("fill"),
+                        outline=op.get("outline"),
+                        width=op.get("width", 1)
+                    )
+                elif op["type"] == "line":
+                    draw.line(
+                        [op["x1"], op["y1"], op["x2"], op["y2"]],
+                        fill=op.get("fill", "#000000"),
+                        width=op.get("width", 1)
+                    )
+        return img
 
     elif layer_type == "text":
-        return _render_text_layer(layer, canvas_w, canvas_h)
+        img = _render_text_layer(layer, canvas_w, canvas_h)
+
+        # 新增：应用 draw_ops（文字图层也可能有绘图）
+        draw_ops = layer.get("draw_ops", [])
+        if draw_ops:
+            from PIL import ImageDraw
+            draw = ImageDraw.Draw(img)
+            for op in draw_ops:
+                if op["type"] == "rect":
+                    draw.rectangle(
+                        [op["x1"], op["y1"], op["x2"], op["y2"]],
+                        fill=op.get("fill"),
+                        outline=op.get("outline"),
+                        width=op.get("width", 1)
+                    )
+                elif op["type"] == "ellipse":
+                    draw.ellipse(
+                        [op["x1"], op["y1"], op["x2"], op["y2"]],
+                        fill=op.get("fill"),
+                        outline=op.get("outline"),
+                        width=op.get("width", 1)
+                    )
+                elif op["type"] == "line":
+                    draw.line(
+                        [op["x1"], op["y1"], ["x2"], op["y2"]],
+                        fill=op.get("fill", "#000000"),
+                        width=op.get("width", 1)
+                    )
+        return img
 
     return None
 
